@@ -626,6 +626,8 @@ class DUSP1Measurement:
         avg_cyto_int = self.cellprops['cyto_intensity_mean-0']
         avg_cell_int = self.cellprops['cell_intensity_mean-0']
         std_cell_int = self.cellprops['cell_intensity_std-0']
+        avg_DAPI_int = self.cellprops['nuc_intensity_mean-2']
+        std_DAPI_int = self.cellprops['nuc_intensity_std-2']
         time = self.cellprops['time']
         dex_conc = self.cellprops['Dex_Conc']
         replica = self.spots.groupby('unique_cell_id')['replica'].first().reindex(cell_ids, fill_value=np.nan)
@@ -661,6 +663,8 @@ class DUSP1Measurement:
             'avg_cyto_int': avg_cyto_int.values,
             'avg_cell_int': avg_cell_int.values,
             'std_cell_int': std_cell_int.values,
+            'avg_dapi_int': avg_DAPI_int.values,
+            'std_dapi_int': std_DAPI_int.values,
             'time': time.values,
             'dex_conc': dex_conc.values,
             'replica': replica.values,
@@ -835,6 +839,9 @@ class DUSP1Measurement:
             'avg_cell_int': self.cellprops['cell_intensity_mean-0'].values,
             'std_cell_int': self.cellprops['cell_intensity_std-0'].values,
 
+            'avg_dapi_int': self.cellprops['nuc_intensity_mean-2'].values,
+            'std_dapi_int': self.cellprops['nuc_intensity_std-2'].values,
+
             'time': self.cellprops['time'].values,
             'dex_conc': self.cellprops['Dex_Conc'].values,
             'replica': (self.cellprops['replica'].values
@@ -922,8 +929,8 @@ class DUSP1_filtering:
             'unique_cell_id', 'touching_border', 'num_ts', 'num_foci',
             'num_spots_foci', 'num_spots_ts', 'largest_ts', 'second_largest_ts',
             'nuc_area_px', 'cyto_area_px', 'avg_nuc_int', 'avg_cyto_int',
-            'avg_cell_int', 'std_cell_int', 'time', 'dex_conc',
-            'replica', 'fov', 'nas_location', 'h5_idx'
+            'avg_cell_int', 'std_cell_int', 'avg_dapi_int', 'std_dapi_int',
+            'time', 'dex_conc', 'replica', 'fov', 'nas_location', 'h5_idx'
         ]
 
         cols = ['unique_cell_id', 'touching_border'] + method_columns[self.method]
@@ -1037,7 +1044,8 @@ class DUSP1_filtering:
         filtered_spots, removed_spots = self.apply_spots(spots, results)
 
         # 2. Get valid (non-border, passing-filter) cell IDs
-        valid_cell_ids = set(filtered_spots['unique_cell_id'])
+        # Modified to inculde zero spot count cells 
+        valid_cell_ids = set(cellprops.loc[cellprops['touching_border'] == False, 'unique_cell_id'])
 
         # 3. Filter clusters and cellprops
         filtered_clusters = clusters[clusters['unique_cell_id'].isin(valid_cell_ids)].copy()
